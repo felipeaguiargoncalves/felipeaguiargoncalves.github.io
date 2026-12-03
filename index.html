@@ -2073,7 +2073,7 @@ function renderDet(pref,mes,numero){
           msg+=`\n🛍 PRODUTOS PENDENTES\n`;
           vendasTutor.forEach(v=>{
             const sub=(parseFloat(v.preco)||0)*(parseInt(v.qtd)||1);
-            msg+=`  📦 ${v.nome}${parseInt(v.qtd)>1?" x"+v.qtd:""} - R$ ${sub.toFixed(2)}\n`;
+            msg+=parseInt(v.qtd)>1?`  📦 ${v.nome}\n      ${v.qtd} x R$ ${(parseFloat(v.preco)||0).toFixed(2)} = R$ ${sub.toFixed(2)}\n`:`  📦 ${v.nome} - R$ ${sub.toFixed(2)}\n`;
           });
         }
         msg+=`\n💰 TOTAL PENDENTE: R$ ${totalGeral.toFixed(2)}`;
@@ -2134,7 +2134,12 @@ function renderDet(pref,mes,numero){
       card.appendChild(bot);body.appendChild(card);
     });
     // ── SEÇÃO DE VENDAS (dentro do build, sobrevive ao body.innerHTML="") ──
-    const vendasTutorAll=(DATA.vendas||[]).filter(v=>Number(v.casaNum)===Number(numero));
+    const vendasTodas=(DATA.vendas||[]).filter(v=>Number(v.casaNum)===Number(numero));
+    const _mp=String(mes).split("_");
+    const _mIdx=MESES.indexOf(_mp[0]);
+    const _ano=_mp[1]?Number(_mp[1]):new Date().getFullYear();
+    const _pref=_ano+"-"+String(_mIdx+1).padStart(2,"0");
+    const vendasTutorAll=(window.VENDAS_TUDO||_mIdx<0)?vendasTodas:vendasTodas.filter(v=>String(v.data||"").slice(0,7)===_pref);
     const totVG=vendasTutorAll.reduce((s,v)=>s+(parseFloat(v.preco)||0)*(parseInt(v.qtd)||1),0);
     const totVP=vendasTutorAll.filter(v=>v.pago).reduce((s,v)=>s+(parseFloat(v.preco)||0)*(parseInt(v.qtd)||1),0);
     const totVPend=totVG-totVP;
@@ -2146,6 +2151,11 @@ function renderDet(pref,mes,numero){
     const addVBtn2=btn({style:{background:"linear-gradient(135deg,#9B59B6,#c084fc)",color:"#fff",padding:"8px 14px",borderRadius:12,fontSize:13,fontWeight:800},onClick:()=>abrirVendaModal(null,()=>{DATA=loadData();build();},numero,pref)},"+ Venda");
     const vBtnsWrap=div({style:{display:"flex",gap:6}});
     vBtnsWrap.appendChild(addVBtn2f);vBtnsWrap.appendChild(addVBtn2);
+    const _seg=(t,on,fn)=>btn({style:{background:on?"#9B59B6":"#fff",color:on?"#fff":"#9B59B6",border:"2px solid #9B59B6",padding:"8px 10px",borderRadius:12,fontSize:12,fontWeight:800},onClick:fn},t);
+    const _segW=div({style:{display:"flex",gap:4}});
+    _segW.appendChild(_seg("Mês",!window.VENDAS_TUDO,()=>{window.VENDAS_TUDO=false;build();}));
+    _segW.appendChild(_seg("Tudo",!!window.VENDAS_TUDO,()=>{window.VENDAS_TUDO=true;build();}));
+    vBtnsWrap.insertBefore(_segW,vBtnsWrap.firstChild);
     hdrVs.appendChild(vBtnsWrap);body.appendChild(hdrVs);
     if(vendasTutorAll.length>0){
       const smV=div({style:{background:"#F5F0FF",borderRadius:14,padding:"12px 16px",marginBottom:10,border:"1.5px solid #9B59B6"}});
@@ -2167,7 +2177,9 @@ function renderDet(pref,mes,numero){
         bPdV.onclick=()=>{updSilent(d=>({...d,vendas:(d.vendas||[]).map(x=>x.id===v.id?{...x,pago:false}:x)}));DATA=loadData();build();};
         const bDlV=btn({style:{padding:"8px 11px",borderRadius:11,fontSize:12,background:"#fff0f0",color:"#e53e3e",border:"2px solid #ffd0d0",fontWeight:800}},"🗑");
         bDlV.onclick=()=>{if(confirm("Apagar?")){updSilent(d=>({...d,vendas:(d.vendas||[]).filter(x=>x.id!==v.id)}));DATA=loadData();build();}};
-        acoesV.appendChild(bPV);acoesV.appendChild(bPdV);acoesV.appendChild(bDlV);
+        const bEdV=btn({style:{padding:"8px 11px",borderRadius:11,fontSize:12,background:"#EFF6FF",color:"#3B82F6",border:"2px solid #BFDBFE",fontWeight:800}},"✏️");
+        bEdV.onclick=()=>abrirVendaModal(v,()=>{DATA=loadData();build();},numero,pref);
+        acoesV.appendChild(bPV);acoesV.appendChild(bPdV);acoesV.appendChild(bEdV);acoesV.appendChild(bDlV);
         cv.appendChild(acoesV);body.appendChild(cv);
       });
     } else {
@@ -3259,6 +3271,19 @@ function abrirAgModal(dataInicial,onDone,getAllPets,gerente){
     const qTutor=buscaTutor.value.trim();
     const qTutorDig=qTutor.replace(/\D/g,"");
     const qEnd=buscaEnd.value.trim();
+    if(!qNum&&!qCasaC1&&!qCao&&!qTutor&&!qEnd){
+      // sem digitar nada: mais agendados primeiro (histórico de banhos + agenda)
+      const _k=(c,n)=>String(c)+"|"+String(n||"").trim().toLowerCase();
+      const fr={};
+      [DATA.cobrancas||{},DATA.cobrancas2||{}].forEach(src=>Object.keys(src).forEach(m=>{
+        const cs=src[m]||{};Object.keys(cs).forEach(c=>((cs[c]||{}).atendimentos||[]).forEach(at=>(at.caes||[]).forEach(d=>{const k=_k(c,d.nome);fr[k]=(fr[k]||0)+1;})));
+      }));
+      (DATA.agenda||[]).forEach(a=>{const k=_k(a.casa,a.pet);fr[k]=(fr[k]||0)+1;});
+      // quem já está na agenda (de hoje em diante, inclui T7/T14/T21) não aparece aqui
+      const _h=new Date();const hoje=_h.getFullYear()+"-"+String(_h.getMonth()+1).padStart(2,"0")+"-"+String(_h.getDate()).padStart(2,"0");
+      const jaAg=new Set();(DATA.agenda||[]).forEach(a=>{if((a.data||"")>=hoje)jaAg.add(_k(a.casa,a.pet));});
+      return pets.map((p,i)=>({p,i,n:fr[_k(p.casa,p.pet)]||0})).filter(r=>!jaAg.has(_k(r.p.casa,r.p.pet))).sort((x,y)=>y.n-x.n||x.i-y.i).map(r=>r.p);
+    }
     const resultados=pets.map(p=>{
       if(qNum&&!String(p.casa).includes(qNum))return null;
       if(qCasaC1&&!(p.isCad1&&String(p.numCasa).toLowerCase().includes(qCasaC1)))return null;
@@ -3903,6 +3928,14 @@ function renderVendas(){
   }
   build();return w;
 }
+function ultimoPrecoProduto(nome){
+  const n=String(nome||"").trim().toLowerCase();if(!n)return"";
+  const l=(DATA.vendas||[]).filter(v=>String(v.nome||"").trim().toLowerCase()===n&&v.preco!==""&&v.preco!=null)
+    .sort((x,y)=>String(x.data||"").localeCompare(String(y.data||""))||(x.id||0)-(y.id||0));
+  if(l.length)return String(l[l.length-1].preco).replace(",",".");
+  const p=(DATA.produtos||[]).find(p=>String(p.nome||"").trim().toLowerCase()===n);
+  return p&&p.preco?String(p.preco).replace(",","."):"";
+}
 function abrirVendaModal(vEdit,onDone,casaNumFixado,prefFixado){
   const all={...DATA.casas,...DATA.casas2||{}};const cl2=Object.entries(all).map(([n,c])=>({num:Number(n),morador:c.morador})).sort((a,b)=>a.num-b.num);
   const cont=div();
@@ -3953,6 +3986,9 @@ function abrirVendaModal(vEdit,onDone,casaNumFixado,prefFixado){
   const pI=inp({className:"fi",type:"number",placeholder:"0,00",value:vEdit?.preco||"",style:{marginBottom:12}});
   const qI=inp({className:"fi",type:"number",placeholder:"1",value:vEdit?.qtd||"1",style:{marginBottom:12}});
   const dI=inp({className:"fi",type:"date",value:vEdit?.data||hoje(),style:{marginBottom:20}});
+  let _pTocado=!!vEdit;pI.addEventListener("input",()=>{_pTocado=true;});
+  const _preenchePreco=()=>{if(_pTocado&&pI.value)return;const u=ultimoPrecoProduto(nI.value);if(u){pI.value=u;_pTocado=false;}};
+  nI.addEventListener("change",_preenchePreco);nI.addEventListener("input",_preenchePreco);
   [lbl("Tutor"),tutorWrap,dl,lbl("Produto"),nI,lbl("Preco (R$)"),pI,lbl("Qtd"),qI,lbl("Data"),dI].forEach(el=>cont.appendChild(el));
   let mv=null;
   cont.appendChild(btn({style:{width:"100%",padding:"17px",background:"linear-gradient(135deg,#FF6B9D,#FFD93D)",color:"#fff",fontSize:16,borderRadius:16},onClick:()=>{
