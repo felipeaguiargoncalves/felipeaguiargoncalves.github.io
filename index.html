@@ -48,8 +48,8 @@ body{background:#fff;font-family:'Nunito',sans-serif;-webkit-tap-highlight-color
 .btn:active{transform:scale(.96);}
 .card{background:#fff;border-radius:20px;box-shadow:0 4px 20px rgba(255,107,157,.13);border:1.5px solid #FFE4EF;}
 input,select,textarea{font-family:'Nunito',sans-serif;font-size:14px;}
-.topbar{position:fixed;top:0;left:0;right:0;z-index:200;background:linear-gradient(135deg,#FF6B9D,#FFD93D);padding:6px 8px;display:flex;gap:4px;box-shadow:0 2px 12px rgba(255,107,157,.35);}
-.topbtn{flex:1;padding:5px 2px;background:rgba(255,255,255,.28);color:#1A1A2E;font-size:10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:800;cursor:pointer;border:none;font-family:'Nunito',sans-serif;}
+.topbar{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:fixed;top:0;left:0;right:0;z-index:200;background:linear-gradient(135deg,#FF6B9D,#FFD93D);padding:6px 8px;display:flex;gap:4px;box-shadow:0 2px 12px rgba(255,107,157,.35);}
+.topbtn{flex:0 0 auto;min-width:58px;padding:5px 8px;background:rgba(255,255,255,.28);color:#1A1A2E;font-size:10px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:800;cursor:pointer;border:none;font-family:'Nunito',sans-serif;}
 .topbtn span{font-size:15px;}
 .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:flex;align-items:flex-end;}
 .modal-box{background:#fff;border-radius:24px 24px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:22px 18px 40px;}
@@ -204,7 +204,7 @@ function arquivarContasAntigas(p){
 function sanitizeData(p){
   if(!p||typeof p!=="object")return emptyData();
   // Campos que DEVEM ser array
-  ["agenda","saidas","vendas"].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[];});
+  ["agenda","saidas","vendas","natal"].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[];});
   // Campos que DEVEM ser objeto
   ["casas","casas2","cobrancas","cobrancas2","modelos","modelos2","enderecos","gruposWA","gruposWAPag"].forEach(k=>{
     if(!p[k]||typeof p[k]!=="object"||Array.isArray(p[k]))p[k]={};
@@ -621,7 +621,7 @@ function go(s,extra){
 function renderTopbar(){
   const tb=document.getElementById("topbar");tb.innerHTML="";
   tb.style.display=(NAV.s==="home")?"none":"";
-  [{k:"cad1",l:"T.Ville",i:"📁"},{k:"cad2",l:"Geral",i:"📂",fn:irGeral},{k:"bairros",l:"Bairros",i:"📍",fn:irBairros},{k:"agenda",l:"Agenda",i:"📅"},{k:"saidas",l:"Saidas",i:"💸"},{k:"vendas",l:"Vendas",i:"🛍"},{k:"home",l:"Home",i:"🏠"}].forEach(b=>{
+  [{k:"cad1",l:"T.Ville",i:"📁"},{k:"cad2",l:"Geral",i:"📂",fn:irGeral},{k:"bairros",l:"Bairros",i:"📍",fn:irBairros},{k:"agenda",l:"Agenda",i:"📅"},{k:"saidas",l:"Saidas",i:"💸"},{k:"vendas",l:"Vendas",i:"🛍"},{k:"farmacia",l:"Farmacia",i:"💊"},{k:"stats",l:"Relatorio",i:"📊"},{k:"lab",l:"Lab",i:"🧪"},{k:"natal",l:"Natal",i:"🎄"}].forEach(b=>{
     const bt=h("button",{className:"topbtn"},[h("span",{},b.i),b.l]);
     function addTap(el, fn){
       let sx=0,sy=0,moved=false;
@@ -650,7 +650,7 @@ function render(){
   const screens={
     home:renderHome,
     agenda:()=>renderAgenda(false),agenda_gerente:()=>renderAgenda(true),
-    saidas:renderSaidas,vendas:renderVendas,farmacia:renderFarmacia,bolao:renderBolao,
+    saidas:renderSaidas,vendas:renderVendas,farmacia:renderFarmacia,bolao:renderBolao,natal:renderNatal,
     stats:renderStats,exportar:renderExportar,restaurar:renderRestaurar,lab:renderLab,mesclar:renderMesclar,
     cad1:()=>renderMenuCad("Terra Ville","cad1"),cad2:()=>renderMenuCad(nomeGeral(),"cad2"),
     cad1_casa:()=>renderCadCasa("Terra Ville","cad1"),cad2_casa:()=>renderCadCasa(nomeGeral(),"cad2"),
@@ -1091,7 +1091,7 @@ function renderHome(){
    {k:"agenda",l:"Agenda",i:"📅",c:"#E8A000"},{k:"saidas",l:"Saidas",i:"💸",c:"#E8A000"},
    {k:"vendas",l:"Vendas",i:"🛍",c:"#FF6B9D"},{k:"farmacia",l:"Farmacia",i:"💊",c:"#2DC653"},
    {k:"stats",l:"Relatorio",i:"📊",c:"#8B8FA8"},{k:"lab",l:"Lab",i:"🧪",c:"#3ecfb2"},
-   {k:"bolao",l:"Bolão",i:"⚽",c:"#DA1A1A"}
+   {k:"natal",l:"Natal",i:"🎄",c:"#2DC653"}
   ].forEach((it,i)=>{
     const c=div({className:"card btn anim",style:{flex:"0 0 auto",minWidth:64,padding:"6px 10px",display:"flex",flexDirection:"column",alignItems:"center",gap:2,animationDelay:i*18+"ms",cursor:"pointer",borderRadius:12,scrollSnapAlign:"start"},onClick:()=>it.fn?it.fn():go(it.k)});
     c.innerHTML=`<span style="font-size:18px">${it.i}</span><span style="font-family:'Fredoka One',sans-serif;font-size:10px;color:${it.c};text-align:center">${it.l}</span>`;
@@ -3257,6 +3257,7 @@ function abrirAgModal(dataInicial,onDone,getAllPets,gerente){
   let petsFiltrados=pets;
   const cont=div();
   const dI=inp({className:"fi",type:"date",value:dataInicial,style:{marginBottom:12}});
+  dI.addEventListener("change",()=>{if(typeof buildLista==="function")buildLista();});
   const buscaNum=inp({className:"fi",placeholder:"Ex: 608, 1029...",style:{marginBottom:8,border:"2px solid #4285F4"}});
   const buscaCasaC1=inp({className:"fi",placeholder:"Ex: 120, 45A...",style:{marginBottom:8,border:"2px solid #4285F4"}});
   const buscaCao=inp({className:"fi",placeholder:"Cao...",style:{marginBottom:0,border:"2px solid #FF6B9D"}});
@@ -3350,7 +3351,8 @@ function abrirAgModal(dataInicial,onDone,getAllPets,gerente){
       // índice real no array petsFiltrados
       const realIdx=petsFiltrados.indexOf(p);
       const isSel=selIdxs.includes(realIdx);
-      const row=div({style:{display:"flex",alignItems:"center",gap:0,background:isSel?"#FFF0F7":"#fff",borderBottom:"1px solid #FFE4EF",transition:"background .1s"}});
+      const ja=!!p.pet&&(DATA.agenda||[]).some(a=>a.data===dI.value&&String(a.casa)===String(p.casa)&&String(a.pet||"").trim().toLowerCase()===String(p.pet).trim().toLowerCase());
+      const row=div({style:{display:"flex",alignItems:"center",gap:0,background:isSel?"#FFF0F7":(ja?"#E8F1FF":"#fff"),borderBottom:"1px solid #FFE4EF",transition:"background .1s"}});
       const inf=div({style:{flex:1,padding:"11px 12px",cursor:"pointer"},onClick:()=>{
         if(!p.pet){
           const pref2=DATA.casas[p.casa]?"cad1":"cad2";
@@ -3368,7 +3370,7 @@ function abrirAgModal(dataInicial,onDone,getAllPets,gerente){
         }
         buildLista();
       }});
-      inf.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><span style="font-weight:800;color:${p.pet?"#1A1A2E":"#E8A000"};font-size:14px">${p.pet||"(sem pet)"}</span>${p.pet?"":`<span style="background:#FFFBEE;color:#E8A000;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:800">Toque para cadastrar pet 🐾</span>`}</div><div style="font-size:11px;color:#8B8FA8">Casa ${p.casa} - ${p.morador}</div>${p.endereco?`<div style="font-size:10px;color:#FF6B9D">📍 ${p.endereco}</div>`:""}`;
+      inf.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><span style="font-weight:800;color:${p.pet?(ja?"#3B6FD8":"#1A1A2E"):"#E8A000"};font-size:14px">${p.pet||"(sem pet)"}</span>${ja?`<span style="background:#D6E6FF;color:#3B6FD8;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:800">📅 já na agenda deste dia</span>`:""}${p.pet?"":`<span style="background:#FFFBEE;color:#E8A000;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:800">Toque para cadastrar pet 🐾</span>`}</div><div style="font-size:11px;color:#8B8FA8">Casa ${p.casa} - ${p.morador}</div>${p.endereco?`<div style="font-size:10px;color:#FF6B9D">📍 ${p.endereco}</div>`:""}`;
       const togBtn=btn({style:{width:44,height:44,borderRadius:12,background:isSel?"#FF6B9D":"#fff",border:"2px solid "+(isSel?"#FF6B9D":"#FFE4EF"),color:isSel?"#fff":"#FF6B9D",fontSize:22,fontWeight:900,flexShrink:0,margin:"0 8px",display:"flex",alignItems:"center",justifyContent:"center"},onClick:()=>{
         if(!p.pet){
           const pref2=DATA.casas[p.casa]?"cad1":"cad2";
@@ -5247,6 +5249,102 @@ function renderRestaurar(){
 }
 
 
+
+function getAllPetsGlobal(){
+  const pets=[];const visto=new Set();
+  function processarCadastro(casasObj,cobrancasObj,isCad1){
+    Object.entries(casasObj||{}).forEach(([num,casa])=>{
+      const endObj=(DATA.enderecos||{})[num]||{};
+      const endStr=endObj.rua?`${endObj.rua}, ${endObj.numero||""}, ${endObj.bairro||""}`:"";
+      const numCasaC1=endObj.numero||"";
+      const vis=new Set();
+      const pref=(isCad1?"c1_":"c2_")+num+"_";
+      // 1) Pets dos atendimentos de cobrança (só do cadastro correspondente)
+      Object.values(cobrancasObj||{}).forEach(cbM=>{
+        const cb=cbM[num];if(!cb)return;
+        (cb.atendimentos||[]).forEach(at=>(at.caes||[]).forEach(c=>{
+          if(c.nome&&!vis.has(c.nome)){vis.add(c.nome);const uid=pref+c.nome;if(!visto.has(uid)){visto.add(uid);pets.push({pet:c.nome,casa:Number(num),morador:casa.morador||"",endereco:endStr,telefone:casa.telefone||"",numCasa:numCasaC1,isCad1:isCad1});}}
+        }));
+      });
+      // 2) Pets do campo modelos (cadastrados via modal de pets) - cada cadastro tem seu próprio namespace
+      const modPets=(isCad1?DATA.modelos:DATA.modelos2)?.[num]||[];
+      modPets.forEach(p=>{
+        if(p.nome&&!vis.has(p.nome)){vis.add(p.nome);const uid=pref+p.nome;if(!visto.has(uid)){visto.add(uid);pets.push({pet:p.nome,casa:Number(num),morador:casa.morador||"",endereco:endStr,telefone:casa.telefone||"",numCasa:numCasaC1,isCad1:isCad1});}}
+      });
+      // 3) Pets do campo pets da casa (campo direto do cadastro)
+      const casaPets=casa.pets||[];
+      casaPets.forEach(p=>{
+        if(p.nome&&!vis.has(p.nome)){vis.add(p.nome);const uid=pref+p.nome;if(!visto.has(uid)){visto.add(uid);pets.push({pet:p.nome,casa:Number(num),morador:casa.morador||"",endereco:endStr,telefone:casa.telefone||"",numCasa:numCasaC1,isCad1:isCad1});}}
+      });
+      // 4) Se ainda não tem nenhum pet, exibe tutor para cadastrar
+      if(vis.size===0){const uid=pref+"__vazio__";if(!visto.has(uid)){visto.add(uid);pets.push({pet:"",casa:Number(num),morador:casa.morador||"",endereco:endStr,telefone:casa.telefone||"",numCasa:numCasaC1,isCad1:isCad1});}}
+    });
+  }
+  processarCadastro(DATA.casas,DATA.cobrancas,true);
+  processarCadastro(DATA.casas2,DATA.cobrancas2,false);
+  return pets;
+}
+
+// ── NATAL: agenda de 17 a 24/12 ─────────────────────────────────────────────
+let NATAL_DIA="";
+const NATAL_DIAS=["2026-12-17","2026-12-18","2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23","2026-12-24"];
+function natalEvsDia(dia){
+  const normais=(DATA.agenda||[]).filter(a=>a.data===dia).map(a=>({tipo:"normal",id:a.id,tutor:a.morador||"",pet:a.pet||"",endereco:a.endereco||"",tel:a.telefone||"",casa:a.casa,hora:a.hora||"",servico:a.servico||""}));
+  const avulsos=(DATA.natal||[]).filter(a=>a.data===dia).map(a=>({tipo:"avulso",id:a.id,tutor:"",pet:a.pet||"",endereco:a.endereco||"",tel:a.telefone||"",casa:a.casa||"",hora:"",servico:""}));
+  return normais.concat(avulsos);
+}
+function abrirNatalAvulso(dia,onDone){
+  let mv;
+  const cont=div({style:{padding:"4px 2px 18px"}});
+  const mk=(lbl,ph,type)=>{const l=div({style:{fontSize:11,fontWeight:800,color:"#8B8FA8",textTransform:"uppercase",margin:"10px 0 4px"}},lbl);const i=inp({className:"fi",placeholder:ph,type:type||"text"});cont.appendChild(l);cont.appendChild(i);return i;};
+  const iCasa=mk("Nº da casa","Ex: 120, 45A...");
+  const iEnd=mk("Endereço","Rua, bairro...");
+  const iPet=mk("Nome do pet","Pet...");
+  const iTel=mk("Telefone","Telefone...","tel");
+  cont.appendChild(btn({style:{width:"100%",marginTop:16,padding:"14px",background:"linear-gradient(135deg,#2DC653,#FFD93D)",color:"#fff",fontSize:15,borderRadius:14,fontWeight:800},onClick:()=>{
+    if(!iPet.value.trim()&&!iEnd.value.trim()){iPet.focus();return;}
+    updSilent(d=>{if(!Array.isArray(d.natal))d.natal=[];d.natal.push({id:Date.now()+Math.random(),data:dia,casa:iCasa.value.trim(),endereco:iEnd.value.trim(),pet:iPet.value.trim(),telefone:iTel.value.trim()});return d;});
+    if(mv)mv.remove();onDone&&onDone();
+  }},"Salvar avulso"));
+  mv=openModal("⚡ Avulso · "+fmtD(dia),cont,()=>{});
+}
+function renderNatal(){
+  const w=div({className:"screen"});
+  const voltar=()=>{if(NATAL_DIA){NATAL_DIA="";go("natal");}else go("home");};
+  w.appendChild(mkHdr("🎄 Natal"+(NATAL_DIA?" · "+NATAL_DIA.slice(8,10)+"/12":""),voltar));
+  const body=div({style:{padding:"14px 18px 40px"}});
+  if(!NATAL_DIA){
+    const grid=div({style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"11px"}});
+    NATAL_DIAS.forEach((dia,i)=>{
+      const n=natalEvsDia(dia).length;
+      const dt=new Date(dia+"T12:00:00");
+      const cor=n===0?null:n>=12?{c:"#e53e3e",bg:"#FFF0F0"}:n>=8?{c:"#F5B800",bg:"#FFF8DC"}:{c:"#2DC653",bg:"#E8FBED"};
+      const c=div({className:"card btn anim",style:{padding:"16px 12px",animationDelay:i*22+"ms",display:"flex",alignItems:"center",gap:"10px",cursor:"pointer",...(cor?{background:cor.bg,border:"2px solid "+cor.c}:{})},onClick:()=>{NATAL_DIA=dia;go("natal");}});
+      const bg=cor?cor.c:"linear-gradient(135deg,#FF6B9D,#FFD93D)";
+      c.innerHTML=`<div style="background:${bg};color:#fff;border-radius:10px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0">${dia.slice(8,10)}</div><div><div style="font-weight:800;font-size:14px;color:#1A1A2E">${DIAS_SEM[dt.getDay()]} ${dia.slice(8,10)}/12</div><div style="font-size:11px;color:#8B8FA8;font-weight:700">${n} pet${n===1?"":"s"}</div></div>`;
+      grid.appendChild(c);
+    });
+    body.appendChild(grid);
+  }else{
+    const barra=div({style:{display:"flex",gap:8,marginBottom:12}});
+    barra.appendChild(btn({style:{flex:1,padding:"13px",background:"linear-gradient(135deg,#FF6B9D,#FFD93D)",color:"#fff",fontSize:14,borderRadius:14,fontWeight:800},onClick:()=>abrirAgModal(NATAL_DIA,()=>go("natal"),getAllPetsGlobal,false)},"+ Agenda"));
+    barra.appendChild(btn({style:{flex:1,padding:"13px",background:"linear-gradient(135deg,#2DC653,#FFD93D)",color:"#fff",fontSize:14,borderRadius:14,fontWeight:800},onClick:()=>abrirNatalAvulso(NATAL_DIA,()=>go("natal"))},"⚡ Avulso"));
+    body.appendChild(barra);
+    const evs=natalEvsDia(NATAL_DIA);
+    if(!evs.length)body.appendChild(div({style:{textAlign:"center",color:"#8B8FA8",padding:"30px 0",fontWeight:700}},"Nenhum pet neste dia"));
+    evs.forEach(e=>{
+      const c=div({className:"card",style:{padding:"12px 14px",marginBottom:8,borderLeft:"5px solid "+(e.tipo==="avulso"?"#2DC653":"#FF6B9D")}});
+      const tag=e.tipo==="avulso"?'<span style="background:#E8FBED;color:#2DC653;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:800;margin-left:6px">avulso</span>':"";
+      c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800;font-size:15px;color:#1A1A2E">🐶 ${e.pet||"(sem pet)"}${tag}</div><div style="font-size:11px;color:#8B8FA8;font-weight:700">${[e.hora,e.servico].filter(Boolean).join(" · ")}</div></div>`
+        +(e.tutor?`<div style="font-size:12px;color:#8B8FA8;margin-top:2px">👤 ${e.tutor}${e.casa?" · Casa "+e.casa:""}</div>`:(e.casa?`<div style="font-size:12px;color:#8B8FA8;margin-top:2px">Casa ${e.casa}</div>`:""))
+        +(e.endereco?`<div style="font-size:12px;color:#FF6B9D;margin-top:2px">📍 ${e.endereco}</div>`:"")
+        +(e.tel?`<div style="font-size:12px;color:#8B8FA8;margin-top:2px">📞 ${e.tel}</div>`:"");
+      if(e.tipo==="avulso")c.appendChild(btn({style:{marginTop:8,padding:"6px 12px",background:"#FFF0F0",color:"#e53e3e",border:"2px solid #FBD5D5",borderRadius:10,fontSize:12,fontWeight:800},onClick:()=>{if(!confirm("Remover este avulso?"))return;updSilent(d=>{d.natal=(d.natal||[]).filter(x=>x.id!==e.id);return d;});go("natal");}},"🗑 Remover"));
+      body.appendChild(c);
+    });
+  }
+  w.appendChild(body);return w;
+}
 
 // ── BOLÃO GRENAL ─────────────────────────────────────────────────────────────
 const BOLAO_JOGOS=[
